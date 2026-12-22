@@ -1,101 +1,168 @@
+<div align="center">
+
 # Monet Merge Garden
 
-A playable third-person browser garden inspired by Claude Monet's Giverny lily pond, built with React, Three.js, and React Three Fiber. Step through the framed painting into a living 3D world where your public GitHub pull requests grow into flowers.
+### Good things take growing.
 
-<p align="center">
-  <img src="public/monet-giverny.jpg" alt="Claude Monet — The Water-Lily Pond, Giverny (1899)" width="620" />
-  <br />
-  <sub><em>Inspiration:</em> Claude Monet — <em>The Water-Lily Pond</em>, Giverny (1899), via <a href="https://artsandculture.google.com/usergallery/impressionism-monet-s-lily-garden-in-giverny/ggKyII_ttwaVIA">Google Arts &amp; Culture</a>.</sub>
-</p>
+Your pull requests, planted in a little world you can wander.
 
-## Highlights
+[**Step into the garden ↗**](https://monetgarden.vercel.app/)
 
-- **Gallery entry & bridge reveal:** Opens on a matte walnut-framed print of Monet's *The Water-Lily Pond*. Click **Step into the painting** to zoom inside the canvas, land at the matching side-profile bridge view, and smoothly glide toward your character.
-- **One plant per public PR:** Scales dynamically up to **1,000** public authored pull requests (merged = full bloom with a soft golden glow, open = bud, draft = sprout, closed unmerged = wildflower).
-- **Light-mode painterly filter:** Optional brushstroke & canvas-grain post-pass toggleable in Settings (automatically bypassed in night mode so petals stay crisp under moonlight).
-- **Night garden & 3D sky:** Switch between sunlit day and moonlit night with fireflies, calm low-poly 3D clouds, and a real-time pond reflection.
-- **Gemini PR memories:** Optional server-side Gemini summaries explain what changed in each PR from GitHub metadata and patch excerpts.
+<br />
 
-## Run locally
+<img src="public/monet-giverny.jpg" alt="Claude Monet’s The Water-Lily Pond, Giverny (1899): a green Japanese bridge over a pond of water lilies" width="680" />
+
+<sub>Claude Monet · <em>The Water-Lily Pond</em> · 1899<br />
+The painting that started this garden. <a href="https://artsandculture.google.com/usergallery/impressionism-monet-s-lily-garden-in-giverny/ggKyII_ttwaVIA">Explore the inspiration</a>.</sub>
+
+<br /><br />
+
+**NO SCORES. NO STREAKS. JUST GROWTH.**
+
+</div>
+
+---
+
+## A different way to look at your work
+
+A draft you almost abandoned. A fix that finally merged. A small contribution to someone else’s project.
+
+Monet Merge Garden gives those moments a place. Enter a GitHub username, step through the painting, and walk among flowers grown from public pull requests. Cross the bridge. Find a familiar change. Stay until the fireflies come out.
+
+You can also explore the sample garden without a token or account.
+
+## What grows here
+
+| Your contribution | Its place in the garden |
+| :--- | :--- |
+| Draft pull request | A small leafy sprout |
+| Open pull request | A closed bud, still becoming |
+| Merged pull request | A full bloom with a golden glow |
+| Closed without merging | A muted wildflower—still part of the story |
+
+Each public pull request gets one plant, up to 1,000 per garden. Plants gather around their repository boards, so projects become places you can return to.
+
+## Take the long way around
+
+- **Through the frame.** Begin with Monet’s painting, then move into a playable 3D garden inspired by its bridge and pond.
+- **A change, remembered.** Approach a flower to revisit its pull request. Open the journal or replay a bloom.
+- **Watch it grow.** Play a timeline of your contributions across the last 30 days or all available history.
+- **After sunset.** Switch to night for fireflies and a quieter view of the water. Try the optional painterly filter in daylight.
+- **Something to take home.** Compose a photograph and download a PNG of your garden.
+- **A little music.** Turn on Tozan’s *Peaceful Tune 2*, with footsteps, splashes, and bloom chimes made in the browser.
+
+## Find your footing
+
+Built for a desktop browser with a keyboard, mouse, and WebGL2.
+
+| Input | Action |
+| :--- | :--- |
+| WASD / arrow keys | Walk |
+| Shift | Run |
+| Space | Jump |
+| Move mouse after clicking into the garden | Look around |
+| Mouse wheel | Zoom |
+| E | Open a nearby flower |
+| M | Open the memory journal |
+| P | Enter photo mode |
+| Escape | Release the mouse / pause / close |
+
+Photo mode uses drag-to-orbit. Sound starts muted; enable it in the HUD or settings. If the browser releases the pointer after loading a profile, click **Click to explore** to resume.
+
+## Plant it on your machine
 
 ```sh
 npm install
 npm run dev
 ```
 
-Open http://localhost:5173. Vite proxies `/api` to the Express server on port 4317. The sample garden works without credentials. Desktop keyboard and mouse are the current control target.
+Open [localhost:5173](http://localhost:5173). Vite serves the frontend and proxies `/api` to Express on port 4317.
 
-## Controls
-
-| Input             | Action                   |
-| ----------------- | ------------------------ |
-| WASD / arrow keys | Camera-relative movement |
-| Shift             | Run                      |
-| Space             | Jump                     |
-| Drag mouse        | Orbit camera             |
-| Mouse wheel       | Zoom                     |
-| E                 | Open nearby flower       |
-| M                 | Memory journal           |
-| P                 | Photo mode               |
-| Escape            | Pause / close            |
-
-Audio is muted initially. Enable it in the HUD or settings. The soundscape and chimes are synthesized locally. Photos export PNG files with a garden signature.
-
-## Public GitHub gardens
-
-Enter a GitHub username to load public contributions. No sign-in, OAuth app, or session password is required. Set the server-only `GITHUB_TOKEN` to improve GitHub API rate limits. Never expose it using a `VITE_` variable.
-
-Public gardens include up to 1,000 authored pull requests. Private repositories are not supported.
-
-## Memory engine
-
-Set `GEMINI_API_KEY` to enable short AI-written memories. `GEMINI_MODEL` is configurable. Without a key, the app uses a factual PR-title/repository sentence. All PR status and date information comes from GitHub. Generated text is labeled as AI-written; the PR remains the source of truth. Local memory caching makes revisits consistent on the same browser. Server caches and request limits are process-local; a shared durable store is needed for multi-instance deployment.
-
-## Checks
+For live GitHub data or AI memories, copy the environment template:
 
 ```sh
-npm test
-npm run build
-npx playwright install chromium
-# With the dev server running:
-node scripts/check-browser.mjs
+cp .env.example .env
 ```
 
-To use an installed Chrome instead of Playwright's browser:
+| Variable | What it does |
+| :--- | :--- |
+| `GITHUB_TOKEN` | Server-side PAT for public GitHub lookups with higher rate limits |
+| `GEMINI_API_KEY` | Optional AI summaries of pull request changes |
+| `GEMINI_MODEL` | Optional model override; defaults to `gemini-2.5-flash` |
 
-```sh
-CHROME_PATH='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' node scripts/check-browser.mjs
-```
+**No GitHub sign-in is required.** Visitors enter a public username. There is no OAuth app or session password to configure. Keep tokens on the server; never prefix secrets with `VITE_`.
 
-The browser check asserts actual movement, sprint speed, jump/landing, pause, bridge elevation, journal, replay, photo download, and fixture-based GitHub loading. It fails on browser runtime or shader errors. Screenshots are saved under `/tmp/mergegarden-*.png`.
+## The stories inside the flowers
 
-## Production
+GitHub supplies the pull request status, dates, and change details. With Gemini configured, the memory card adds a short AI-labeled summary based on canonical PR metadata and excerpts from up to 12 changed files.
 
-Vercel builds the Vite frontend into `dist`. `api/index.ts` exports the Express API as a Vercel Function, and `vercel.json` routes `/api/*` to that function.
+Without Gemini, the card uses factual metadata and available file-change counts. Coverage is disclosed, patches may be truncated, and the original pull request remains the source of truth. If GitHub cannot supply the details, the card says so.
 
-Set `GITHUB_TOKEN` in Vercel for public GitHub lookups. Optionally set `GEMINI_API_KEY` and `GEMINI_MODEL` for AI memories, then deploy the updated repository. No `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `SESSION_PASSWORD`, or `APP_ORIGIN` is needed.
+## Give it a home
 
-Verify `/api/health` returns `{"ok":true}`, then enter a public GitHub username. Server caches and request limits are process-local and reset between function instances.
+### Vercel
 
-For a persistent Node host:
+The repository contains both halves of the deployment:
+
+- Vite builds the frontend into `dist`.
+- `api/index.ts` exports the Express backend as a Vercel Function.
+- `vercel.json` routes `/api/*` to that function.
+
+Set `GITHUB_TOKEN` in the Vercel project’s environment variables. Add the Gemini variables if you want AI memories, then deploy. `APP_ORIGIN`, OAuth credentials, and `SESSION_PASSWORD` are not needed.
+
+Check `/api/health` for `{"ok":true}`, then try a GitHub username.
+
+### A Node server
 
 ```sh
 npm run build
 NODE_ENV=production PORT=4317 npm start
 ```
 
-## Visual implementation and known scope
+Serve the app behind HTTPS. API caches and rate limits live in memory per process; multiple instances do not share them.
 
-The art is an original procedural first pass toward Zelda-inspired stylization: toon-lit trees, wind-driven grass, a cel-shaded gardener, water ripples, distant hills, foliage, and soft sunlight. The character is assembled and animated in code; it is not a finished externally authored/skinned game asset. Achieving the reference games' visual fidelity requires further asset production and art iteration.
+## Tend the garden
 
-The compact map uses analytic terrain, pond boundaries, tree collisions, and an arched bridge surface instead of Rapier. This fully supports the current fixed geometry; arbitrary imported collision meshes would require a physics integration. Camera tree occlusion is approximate. No combat, climbing, swimming, multiplayer, mobile touch controller, timeline, or private repository support is included.
+```sh
+npm test
+npm run build
+```
 
-See `IMPLEMENTATION_STATUS.md` for the second-pass audit and exact verification limits.
+Tests cover contribution data, garden placement, GitHub pagination, API behavior, error messages, and startup of the compiled API in plain Node.js.
 
-## Graphics and control update
+For browser checks, start the development server, then run:
 
-Exploration now captures the mouse on entry/resume clicks: move the mouse to look, without holding a button. Escape releases capture and pauses. Menus and photo mode release the cursor automatically. After loading a public profile, click **Click to explore** if the browser requires a fresh gesture. Photo composition still uses drag-to-orbit so its controls remain clickable.
+```sh
+npx playwright install chromium
+npm run test:browser
+```
 
-PR plants now have distinct geometry: draft = short leafy sprout; open = upright closed bud; merged = full colorful flower with a gold ground ring; closed-unmerged = smaller leaning, muted terracotta wildflower. The in-game legend explains these states. Replay Bloom is a historical animation: it temporarily closes the selected merged flower, frames it close-up, opens its petals, and restores exploration without altering GitHub data.
+Or use an installed Chrome:
 
-Gemini summaries now use canonical GitHub PR metadata, additions/deletions, and patches from up to 12 changed files (each patch is capped). The card shows a plain-language summary, change bullets, and coverage limitations. A configured `GEMINI_API_KEY` is still required for live model output. Without it, the card shows factual filenames and change counts. When GitHub data is unavailable, the card explicitly reports summary unavailability instead of inventing changes.
+```sh
+CHROME_PATH='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' npm run test:browser
+```
+
+The browser script checks movement, sprinting, jumping, pause, bridge traversal, the journal, bloom replay, photo downloads, and fixture-based GitHub loading. Screenshots go to `/tmp/mergegarden-*.png`.
+
+## Under the leaves
+
+**React · TypeScript · Three.js · React Three Fiber · Zustand · Express · Vite**
+
+The scenery and gardener are built from procedural geometry. Movement uses terrain and collision calculations for this garden’s fixed layout. This is a single-player desktop experience; private repositories and mobile touch controls are outside its current scope. GitHub can limit requests, and gardens include at most 1,000 public authored PRs.
+
+## Acknowledgments
+
+- **The painting:** Claude Monet’s *The Water-Lily Pond* (1899), shown above and used as the browser favicon. The original image stays in [`public/monet-giverny.jpg`](public/monet-giverny.jpg).
+- **The music:** [*Peaceful Tune 2* by Tozan](https://opengameart.org/content/peaceful-tune-2), released under CC0.
+- **The character and sounds:** original procedural character work and browser-synthesized sound effects. See [asset credits](public/CREDITS.md).
+
+---
+
+<div align="center">
+
+*Every contribution leaves something beautiful.*
+
+[Wander a while. ↗](https://monetgarden.vercel.app/)
+
+</div>
