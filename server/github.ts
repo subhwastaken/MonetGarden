@@ -1,4 +1,4 @@
-import { normalize, normalizeGraphQL } from "./normalize";
+import { normalize, normalizeGraphQL } from "./normalize.js";
 export const MAX_PRS = 1000;
 export const PAGE_SIZE = 100;
 type FetchLike = typeof fetch;
