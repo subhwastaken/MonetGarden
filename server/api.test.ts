@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import app from "./index";
-test("API rejects malformed input and unsafe session actions", async () => {
+import app from "../api/index";
+test("API entry point rejects malformed input and has no login requirement", async () => {
   const server = app.listen(0);
   await new Promise<void>((resolve) => server.once("listening", resolve));
   const address = server.address() as { port: number };
@@ -9,17 +9,10 @@ test("API rejects malformed input and unsafe session actions", async () => {
   try {
     const bad = await fetch(base + "/api/garden/not%20a%20username");
     assert.equal(bad.status, 400);
-    const callback = await fetch(
-      base + "/api/auth/callback?state=bad&code=bad",
-      { redirect: "manual" },
-    );
-    assert.equal(callback.status, 302);
-    assert.equal(callback.headers.get("location"), "/?auth=failed");
-    const logout = await fetch(base + "/api/auth/logout", {
-      method: "POST",
-      headers: { Origin: "https://untrusted.example" },
-    });
-    assert.equal(logout.status, 403);
+    for (const route of ["/api/auth/login", "/api/auth/callback", "/api/session"]) {
+      const removed = await fetch(base + route);
+      assert.equal(removed.status, 404);
+    }
     const memory = await fetch(base + "/api/memory", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -28,9 +21,10 @@ test("API rejects malformed input and unsafe session actions", async () => {
     assert.equal(memory.status, 400);
     const missing = await fetch(base + "/api/missing");
     assert.equal(missing.status, 404);
-    const session = await fetch(base + "/api/session");
-    assert.equal(session.headers.get("cache-control"), "no-store");
-    assert.equal((await session.json()).login, null);
+    const health = await fetch(base + "/api/health");
+    assert.equal(health.headers.get("cache-control"), "no-store");
+    assert.deepEqual(await health.json(), { ok: true });
+    assert.equal(health.headers.get("set-cookie"), null);
   } finally {
     await new Promise<void>((resolve, reject) =>
       server.close((e) => (e ? reject(e) : resolve())),
@@ -130,6 +124,47 @@ test("Gemini summaries use canonical public PR changes, not client claims", asyn
     globalThis.fetch = originalFetch;
     if (previousKey === undefined) delete process.env.GEMINI_API_KEY;
     else process.env.GEMINI_API_KEY = previousKey;
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+test("public gardens use the server PAT without a session for JSON and streaming", async () => {
+  const originalFetch = globalThis.fetch;
+  const previousToken = process.env.GITHUB_TOKEN;
+  process.env.GITHUB_TOKEN = "test-only-pat";
+  let githubRequests = 0;
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    if (!url.startsWith("https://api.github.com/")) return originalFetch(input, init);
+    assert.equal(new Headers(init?.headers).get("authorization"), "Bearer test-only-pat");
+    githubRequests++;
+    return Response.json(url.endsWith("/graphql") ? {
+      data: { search: { issueCount: 0, nodes: [], pageInfo: { hasNextPage: false } } },
+    } : { login: url.split("/").pop(), name: "Test Gardener", avatar_url: "" });
+  };
+  const server = app.listen(0);
+  await new Promise<void>((resolve) => server.once("listening", resolve));
+  const { port } = server.address() as { port: number };
+  try {
+    for (const stream of [false, true]) {
+      const response = await originalFetch(`http://localhost:${port}/api/garden/${stream ? "stream-fixture" : "json-fixture"}`, {
+        headers: { Accept: stream ? "application/x-ndjson" : "application/json" },
+      });
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get("set-cookie"), null);
+      if (stream) {
+        const events = (await response.text()).trim().split("\n").map(line => JSON.parse(line));
+        assert.equal(events.at(-1).type, "done");
+        assert.deepEqual(events.at(-1).snapshot.contributions, []);
+      } else {
+        assert.deepEqual((await response.json()).contributions, []);
+      }
+    }
+    assert.equal(githubRequests, 4);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (previousToken === undefined) delete process.env.GITHUB_TOKEN;
+    else process.env.GITHUB_TOKEN = previousToken;
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 });

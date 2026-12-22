@@ -1,8 +1,6 @@
 import "dotenv/config";
 import express from "express";
 import { rateLimit } from "express-rate-limit";
-import { getIronSession } from "iron-session";
-import { randomBytes } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { validUsername, filterReviewers } from "./normalize";
@@ -28,30 +26,6 @@ app.use(
     message: { error: "Please wait before generating more memories." },
   }),
 );
-const production = process.env.NODE_ENV === "production";
-const origin = process.env.APP_ORIGIN || "http://localhost:5173";
-if (
-  production &&
-  (!process.env.SESSION_PASSWORD || process.env.SESSION_PASSWORD.length < 32)
-)
-  throw Error("SESSION_PASSWORD is required in production");
-const password =
-  process.env.SESSION_PASSWORD || randomBytes(32).toString("hex");
-const configured = Boolean(
-  process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET,
-);
-type Session = { token?: string; state?: string; login?: string };
-const options = {
-  password,
-  cookieName: "mergegarden_session",
-  ttl: 60 * 60 * 8,
-  cookieOptions: {
-    secure: production,
-    httpOnly: true,
-    sameSite: "lax" as const,
-    path: "/",
-  },
-};
 async function github(endpoint: string, token?: string) {
   const r = await fetch("https://api.github.com" + endpoint, {
     headers: {
@@ -81,71 +55,8 @@ async function github(endpoint: string, token?: string) {
     );
   return r.json();
 }
-app.get("/api/session", async (req, res) => {
+app.get("/api/health", (_req, res) => {
   res.setHeader("Cache-Control", "no-store");
-  const s = await getIronSession<Session>(req, res, options);
-  res.json({ configured, login: s.login || null });
-});
-app.get("/api/auth/login", async (req, res) => {
-  if (!configured) {
-    res.redirect("/?auth=unconfigured");
-    return;
-  }
-  const s = await getIronSession<Session>(req, res, options);
-  s.state = randomBytes(32).toString("hex");
-  await s.save();
-  const u = new URL("https://github.com/login/oauth/authorize");
-  u.searchParams.set("client_id", process.env.GITHUB_CLIENT_ID!);
-  u.searchParams.set("redirect_uri", origin + "/api/auth/callback");
-  u.searchParams.set("state", s.state);
-  res.redirect(u.toString());
-});
-app.get("/api/auth/callback", async (req, res) => {
-  const s = await getIronSession<Session>(req, res, options);
-  if (
-    !s.state ||
-    typeof req.query.state !== "string" ||
-    s.state !== req.query.state ||
-    typeof req.query.code !== "string"
-  ) {
-    res.redirect("/?auth=failed");
-    return;
-  }
-  delete s.state;
-  await s.save();
-  try {
-    const r = await fetch("https://github.com/login/oauth/access_token", {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        client_id: process.env.GITHUB_CLIENT_ID,
-        client_secret: process.env.GITHUB_CLIENT_SECRET,
-        code: req.query.code,
-        redirect_uri: origin + "/api/auth/callback",
-      }),
-      signal: AbortSignal.timeout(15000),
-    });
-    const data = await r.json();
-    if (!r.ok || !data.access_token) throw Error("OAuth failed");
-    const user = await github("/user", data.access_token);
-    s.token = data.access_token;
-    s.login = user.login;
-    await s.save();
-    res.redirect("/?auth=success");
-  } catch {
-    res.redirect("/?auth=failed");
-  }
-});
-app.post("/api/auth/logout", async (req, res) => {
-  if (req.headers.origin !== origin) {
-    res.sendStatus(403);
-    return;
-  }
-  const s = await getIronSession<Session>(req, res, options);
-  s.destroy();
   res.json({ ok: true });
 });
 const cache = new Map<string, { until: number; data: unknown }>();
@@ -176,8 +87,7 @@ app.get("/api/garden/:username", async (req, res) => {
       if (!res.writableEnded) res.write(JSON.stringify(value) + "\n");
     };
     try {
-      const s = await getIronSession<Session>(req, res, options);
-      const token = s.token || process.env.GITHUB_TOKEN;
+      const token = process.env.GITHUB_TOKEN;
       const [profile, result] = await Promise.all([
         github("/users/" + encodeURIComponent(username), token),
         fetchAllPullRequests({
@@ -212,8 +122,7 @@ app.get("/api/garden/:username", async (req, res) => {
     return;
   }
   try {
-    const s = await getIronSession<Session>(req, res, options);
-    const token = s.token || process.env.GITHUB_TOKEN;
+    const token = process.env.GITHUB_TOKEN;
     const [profile, result] = await Promise.all([
       github("/users/" + encodeURIComponent(username), token),
       fetchAllPullRequests({ username, token }),
@@ -255,8 +164,7 @@ app.get("/api/pr/:owner/:repo/:number", async (req, res) => {
     return;
   }
   try {
-    const s = await getIronSession<Session>(req, res, options);
-    const token = s.token || process.env.GITHUB_TOKEN;
+    const token = process.env.GITHUB_TOKEN;
     const [pr, reviews] = await Promise.all([
       github(`/repos/${owner}/${repo}/pulls/${number}`, token),
       github(
@@ -316,8 +224,7 @@ app.post("/api/memory", async (req, res) => {
       return;
     }
     try {
-      const session = await getIronSession<Session>(req, res, options);
-      const token = session.token || process.env.GITHUB_TOKEN;
+      const token = process.env.GITHUB_TOKEN;
       const base = `/repos/${match[1]}/${match[2]}/pulls/${match[3]}`;
       const pr = await github(base, token);
       if (pr.base?.repo?.private) {

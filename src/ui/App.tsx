@@ -1,3 +1,4 @@
+import { gardenErrorMessage } from "../data/apiError";
 import { captureMouse } from "../game/mouse";
 import { worldFrame } from "../game/worldState";
 import {
@@ -308,10 +309,6 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [session, setSession] = useState<{
-    configured: boolean;
-    login: string | null;
-  }>({ configured: false, login: null });
   const request = useRef<AbortController | null>(null);
   const pending = useRef<Contribution[]>([]);
   const [capturing, setCapturing] = useState(false);
@@ -325,27 +322,6 @@ export default function App() {
     const t = window.setTimeout(() => setIntro("done"), s.reduced ? 0 : 1450);
     return () => window.clearTimeout(t);
   }, [intro, s.reduced]);
-  useEffect(() => {
-    fetch("/api/session")
-      .then((r) => r.json())
-      .then((data) => {
-        setSession(data);
-        if (data.login) setUsername(data.login);
-      })
-      .catch(() =>
-        setNotice("GitHub service is offline. The sample garden is ready."),
-      );
-    const auth = new URLSearchParams(location.search).get("auth");
-    if (auth === "failed")
-      setError(
-        "GitHub sign-in was cancelled or could not be completed. Please retry.",
-      );
-    if (auth === "unconfigured")
-      setNotice(
-        "GitHub sign-in needs an OAuth app. You can still explore any public profile.",
-      );
-    if (auth) history.replaceState({}, "", location.pathname);
-  }, []);
   async function load(login: string) {
     request.current?.abort();
     const ctrl = new AbortController();
@@ -386,13 +362,13 @@ export default function App() {
             } else if (msg.type === "done") {
               data = msg.snapshot as Snapshot;
             } else if (msg.type === "error") {
-              throw Error(msg.error || "Could not load your garden.");
+              throw Error(gardenErrorMessage(msg.error));
             }
           }
         }
       } else {
-        const json = await r.json();
-        if (!r.ok) throw Error(json.error || "Could not load your garden.");
+        const json = await r.json().catch(() => null);
+        if (!r.ok || !json) throw Error(gardenErrorMessage(json?.error));
         data = json as Snapshot;
       }
       if (!data) throw Error("GitHub returned an empty garden.");
@@ -705,25 +681,7 @@ export default function App() {
               >
                 Explore the sample garden <span>→</span>
               </button>
-              {session.login ? (
-                <button
-                  className="text-button"
-                  onClick={() => load(session.login!)}
-                >
-                  Continue as {session.login}
-                </button>
-              ) : (
-                <a href="/api/auth/login" className="text-button">
-                  Sign in with GitHub ↗
-                </a>
-              )}
             </div>
-            {!session.configured && (
-              <small className="setup-note">
-                Public gardens are ready. GitHub sign-in requires server
-                configuration.
-              </small>
-            )}
             <small className="setup-note">
               Every pull request grows one plant. Music by Tozan (CC0).
             </small>
@@ -1112,21 +1070,7 @@ export default function App() {
                 <button onClick={() => s.set({ mode: "landing", near: null })}>
                   Change garden
                 </button>
-                {session.login && (
-                  <button
-                    onClick={async () => {
-                      const r = await fetch("/api/auth/logout", {
-                        method: "POST",
-                      });
-                      if (r.ok) {
-                        setSession({ ...session, login: null });
-                        s.set({ mode: "landing" });
-                      } else setNotice("Sign-out failed. Please retry.");
-                    }}
-                  >
-                    Sign out of GitHub
-                  </button>
-                )}
+
               </div>
               <p className="repository">
                 Move: WASD · Run: Shift · Jump: Space

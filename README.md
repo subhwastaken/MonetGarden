@@ -41,19 +41,11 @@ Open http://localhost:5173. Vite proxies `/api` to the Express server on port 43
 
 Audio is muted initially. Enable it in the HUD or settings. The soundscape and chimes are synthesized locally. Photos export PNG files with a garden signature.
 
-## GitHub sign-in
+## Public GitHub gardens
 
-1. Copy `.env.example` to `.env`.
-2. Register a GitHub OAuth App in GitHub developer settings.
-3. Set homepage to `http://localhost:5173` and callback to `http://localhost:5173/api/auth/callback`.
-4. Add its client ID and secret to `.env`. Set `SESSION_PASSWORD` to a random string of at least 32 characters.
-5. Restart `npm run dev`, then use **Sign in with GitHub**.
+Enter a GitHub username to load public contributions. No sign-in, OAuth app, or session password is required. Set the server-only `GITHUB_TOKEN` to improve GitHub API rate limits. Never expose it using a `VITE_` variable.
 
-The app requests the default public-data scope. OAuth tokens remain in an encrypted HttpOnly session cookie, handled by the backend; they are not placed in localStorage or exposed to client JavaScript. Sessions last eight hours. OAuth state is validated and consumed before exchanging the code. Public username lookup works without login but is subject to GitHub's anonymous rate limits. An optional server-only `GITHUB_TOKEN` improves those limits.
-
-Public profile gardens load up to 1,000 recently updated public authored pull requests (via GraphQL with REST fallback) and disclose the full result count. Closed PRs with GitHub merge timestamps become blooms with a soft golden glow; other closed PRs become wildflowers. Open and draft PRs remain buds/sprouts. Public review identities are loaded on demand. No private-repository access is requested.
-
-OAuth documentation: https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps
+Public gardens include up to 1,000 authored pull requests. Private repositories are not supported.
 
 ## Memory engine
 
@@ -79,12 +71,18 @@ The browser check asserts actual movement, sprint speed, jump/landing, pause, br
 
 ## Production
 
+Vercel builds the Vite frontend into `dist`. `api/index.ts` exports the Express API as a Vercel Function, and `vercel.json` routes `/api/*` to that function.
+
+Set `GITHUB_TOKEN` in Vercel for public GitHub lookups. Optionally set `GEMINI_API_KEY` and `GEMINI_MODEL` for AI memories, then deploy the updated repository. No `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `SESSION_PASSWORD`, or `APP_ORIGIN` is needed.
+
+Verify `/api/health` returns `{"ok":true}`, then enter a public GitHub username. Server caches and request limits are process-local and reset between function instances.
+
+For a persistent Node host:
+
 ```sh
 npm run build
-NODE_ENV=production APP_ORIGIN=https://your-domain.example PORT=4317 npm start
+NODE_ENV=production PORT=4317 npm start
 ```
-
-Serve behind HTTPS with the frontend and API on the same origin. Configure the production OAuth callback to `https://your-domain.example/api/auth/callback`, set the secrets and session password on the host, and preserve the original Origin header. This repository currently targets a persistent Node server. No deployment or hosted OAuth registration has been performed.
 
 ## Visual implementation and known scope
 
