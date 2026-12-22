@@ -283,8 +283,8 @@ export function cupGeometry(spec: CupSpec): T.BufferGeometry {
  * - bud: tight folded bud for closed PRs
  */
 export function headGeometry(kind: HeadKind, high = true, fine = false): T.BufferGeometry {
-  const rows = fine ? 10 : high ? 6 : 4;
-  const cols = fine ? 7 : high ? 5 : 3;
+  const rows = fine ? 12 : high ? 9 : 5;
+  const cols = fine ? 8 : high ? 6 : 4;
   const parts: PetalPlacement[] = [];
   const built: T.BufferGeometry[] = [];
   const make = (spec: PetalSpec) => {
@@ -293,78 +293,77 @@ export function headGeometry(kind: HeadKind, high = true, fine = false): T.Buffe
     return g;
   };
   if (kind === "bloom") {
-    // Outer ring of broad petals opens into a shallow bowl.
-    const outer = fine ? 11 : high ? 10 : 8;
+    // Outer ring of broad petals opens into a flat saucer with curled edges.
+    const outer = fine ? 12 : high ? 10 : 8;
     for (let i = 0; i < outer; i++) {
-      const yaw = (i / outer) * Math.PI * 2 + 0.14 * Math.sin(i * 2.1);
+      const yaw = (i / outer) * Math.PI * 2 + 0.12 * Math.sin(i * 2.1);
       parts.push({
         geometry: make({
-          length: 0.5 * (0.93 + 0.09 * Math.sin(i * 1.7)),
+          length: 0.5 * (0.94 + 0.08 * Math.sin(i * 1.7)),
           width: 0.3,
           blunt: 1,
-          notch: 0.7,
-          warmBase: 0.55,
-          bow: 0.34,
-          flare: 0.1,
-          cup: 0.9,
-          ruffle: 0.03,
-          twist: 0.08,
+          notch: 0.25,
+          warmBase: 0.5,
+          bow: 0,
+          flare: 0.05,
+          cup: 0.7,
+          ruffle: 0.012,
           phase: i * 1.3,
-          baseShade: 0.74,
+          baseShade: 0.8,
           tipShade: 1.04,
         }),
         yaw,
-        tilt: 0.8 + 0.07 * Math.sin(i * 2.6),
+        tilt: 1.15 + 0.05 * Math.sin(i * 2.6),
         y: 0.01,
       });
     }
-    // Shorter inner petals stand up and fill the heart of the bowl.
+    // Shorter inner petals lie flat around the golden heart.
     const inner = fine ? 8 : high ? 7 : 5;
     for (let i = 0; i < inner; i++) {
       const yaw = ((i + 0.5) / inner) * Math.PI * 2;
       parts.push({
         geometry: make({
-          length: 0.34,
+          length: 0.3,
           width: 0.21,
           blunt: 1,
-          notch: 0.5,
-          warmBase: 0.7,
-          bow: 0.34,
-          flare: 0.08,
-          cup: 0.95,
-          ruffle: 0.025,
+          notch: 0.15,
+          warmBase: 0.65,
+          bow: 0,
+          flare: 0.02,
+          cup: 0.75,
+          ruffle: 0.01,
           phase: i * 2.3,
-          baseShade: 0.7,
+          baseShade: 0.76,
           tipShade: 1.02,
-          tint: 0.97,
+          tint: 0.98,
         }),
         yaw,
-        tilt: 0.5 + 0.05 * Math.sin(i * 1.9),
+        tilt: 1 + 0.04 * Math.sin(i * 1.9),
         y: 0.02,
       });
     }
   } else if (kind === "cup") {
-    // Half-open flower: petals still hold a cupped shape.
-    const outer = fine ? 9 : high ? 8 : 7;
+    // Half-open flower: petals hold a cupped bowl shape.
+    const outer = fine ? 10 : high ? 8 : 7;
     for (let i = 0; i < outer; i++) {
       const yaw = (i / outer) * Math.PI * 2;
       parts.push({
         geometry: make({
           length: 0.4,
-          width: 0.24,
-          blunt: 0.85,
-          notch: 0.45,
-          warmBase: 0.55,
-          bow: 0.32,
-          flare: 0.08,
-          cup: 1,
-          ruffle: 0.02,
+          width: 0.25,
+          blunt: 0.95,
+          notch: 0.2,
+          warmBase: 0.5,
+          bow: 0.03,
+          flare: 0.04,
+          cup: 0.8,
+          ruffle: 0.01,
           phase: i * 1.6,
-          baseShade: 0.72,
-          tipShade: 1.03,
+          baseShade: 0.78,
+          tipShade: 1.04,
         }),
         yaw,
-        tilt: 0.52 + 0.05 * Math.sin(i * 2.2),
+        tilt: 0.95 + 0.04 * Math.sin(i * 2.2),
         y: 0.01,
       });
     }
@@ -373,22 +372,22 @@ export function headGeometry(kind: HeadKind, high = true, fine = false): T.Buffe
       const yaw = ((i + 0.5) / inner) * Math.PI * 2;
       parts.push({
         geometry: make({
-          length: 0.27,
-          width: 0.17,
-          blunt: 0.8,
-          notch: 0.3,
-          warmBase: 0.7,
-          bow: 0.3,
-          flare: 0.05,
-          cup: 1,
-          ruffle: 0.02,
+          length: 0.25,
+          width: 0.18,
+          blunt: 0.9,
+          notch: 0.12,
+          warmBase: 0.65,
+          bow: 0.02,
+          flare: 0.02,
+          cup: 0.85,
+          ruffle: 0.008,
           phase: i * 2.7,
-          baseShade: 0.68,
-          tipShade: 1.01,
-          tint: 0.96,
+          baseShade: 0.74,
+          tipShade: 1.02,
+          tint: 0.97,
         }),
         yaw,
-        tilt: 0.3,
+        tilt: 0.8 + 0.03 * Math.sin(i * 1.8),
         y: 0.02,
       });
     }
@@ -420,22 +419,22 @@ export function headGeometry(kind: HeadKind, high = true, fine = false): T.Buffe
 /** Gold seed dome with tiny anthers around it. */
 export function centerGeometry(high = true): T.BufferGeometry {
   const pieces: T.BufferGeometry[] = [];
-  const dome = new T.SphereGeometry(0.13, high ? 16 : 10, high ? 9 : 6, 0, Math.PI * 2, 0, Math.PI * 0.55);
-  dome.scale(1, 0.6, 1);
-  dome.translate(0, 0.07, 0);
+  const dome = new T.SphereGeometry(0.11, high ? 16 : 10, high ? 9 : 6, 0, Math.PI * 2, 0, Math.PI * 0.55);
+  dome.scale(1, 0.7, 1);
+  dome.translate(0, 0.09, 0);
   pieces.push(dome);
   const ring = high ? 12 : 7;
   for (let i = 0; i < ring; i++) {
     const a = (i / ring) * Math.PI * 2;
-    const s = new T.SphereGeometry(0.02, 6, 5);
-    s.translate(Math.cos(a) * 0.095, 0.125, Math.sin(a) * 0.095);
+    const s = new T.SphereGeometry(0.018, 6, 5);
+    s.translate(Math.cos(a) * 0.075, 0.146, Math.sin(a) * 0.075);
     pieces.push(s);
   }
   const inner = high ? 5 : 3;
   for (let i = 0; i < inner; i++) {
     const a = (i / inner) * Math.PI * 2 + 0.4;
-    const s = new T.SphereGeometry(0.017, 6, 5);
-    s.translate(Math.cos(a) * 0.04, 0.142, Math.sin(a) * 0.04);
+    const s = new T.SphereGeometry(0.015, 6, 5);
+    s.translate(Math.cos(a) * 0.035, 0.163, Math.sin(a) * 0.035);
     pieces.push(s);
   }
   const merged = mergeGeometries(pieces, false)!;
@@ -471,7 +470,8 @@ export function stemGeometry(high = true): T.BufferGeometry {
     const t = i / rows;
     const ox = 0.03 * Math.sin(t * Math.PI);
     const oz = 0.022 * Math.sin(t * Math.PI * 2);
-    const r = 0.022 - 0.01 * t;
+    // Small green calyx flares at the top to cup the flower head.
+    const r = 0.022 - 0.01 * t + Math.pow(T.MathUtils.smoothstep(t, 0.9, 1), 2) * 0.075;
     const shade = 0.68 + 0.32 * t;
     for (let j = 0; j <= radial; j++) {
       const a = (j / radial) * Math.PI * 2;

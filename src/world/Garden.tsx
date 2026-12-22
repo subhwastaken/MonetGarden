@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Cloud, Float, Sparkles, MeshReflectorMaterial } from "@react-three/drei";
+import { Float, Sparkles, MeshReflectorMaterial } from "@react-three/drei";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import Character from "./Character";
@@ -9,7 +9,6 @@ import Flowers from "./Flowers";
 import Fish from "./Fish";
 import Butterflies from "./Butterflies";
 import { playerPosition, worldFrame, butterflyTargets } from "../game/worldState";
-import { captureMouse } from "../game/mouse";
 import { updateAudio, footstep } from "../game/audio";
 import {
   useGame,
@@ -777,6 +776,47 @@ function NightEnvironment() {
   );
 }
 
+function SkyClouds({ reduced }: { reduced: boolean }) {
+  const group = useRef<T.Group>(null);
+  const clouds = useMemo(
+    () => [
+      { pos: [-26, 36, -68] as [number, number, number], s: 1.25 },
+      { pos: [42, 42, -56] as [number, number, number], s: 1.0 },
+      { pos: [-64, 39, 34] as [number, number, number], s: 1.1 },
+      { pos: [60, 38, 48] as [number, number, number], s: 0.95 },
+    ],
+    [],
+  );
+  // Real 3D puffy clusters (not billboards) so clouds never spin or pop when turning the camera.
+  const puffs = useMemo(
+    () => [
+      { p: [0, 0, 0] as [number, number, number], r: [7.5, 2.8, 4.8] as [number, number, number] },
+      { p: [-5.8, -0.5, 0.8] as [number, number, number], r: [5.4, 2.2, 4.0] as [number, number, number] },
+      { p: [5.6, -0.6, -0.6] as [number, number, number], r: [5.8, 2.3, 4.2] as [number, number, number] },
+      { p: [1.8, 1.5, -0.5] as [number, number, number], r: [4.6, 2.4, 3.6] as [number, number, number] },
+    ],
+    [],
+  );
+  useFrame((_, delta) => {
+    if (!group.current || reduced) return;
+    group.current.rotation.y += Math.min(delta, 0.05) * 0.004;
+  });
+  return (
+    <group ref={group}>
+      {clouds.map((c, i) => (
+        <group key={i} position={c.pos} scale={c.s} rotation={[0, i * 1.1, 0]}>
+          {puffs.map((puff, j) => (
+            <mesh key={j} position={puff.p} scale={puff.r}>
+              <icosahedronGeometry args={[1, 2]} />
+              <meshStandardMaterial color="#fbf6eb" roughness={1} metalness={0} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+    </group>
+  );
+}
+
 function Scenery() {
   const reduced = useGame((s) => s.reduced);
   const prs = useGame((s) => s.snapshot.contributions);
@@ -814,8 +854,7 @@ function Scenery() {
           </mesh>
         );
       })}
-      <Cloud position={[-15, 28, -35]} opacity={0.4} speed={reduced ? 0 : 0.1} segments={10} bounds={[16, 2, 3]} volume={10} />
-      <Cloud position={[25, 32, -48]} opacity={0.36} speed={reduced ? 0 : 0.1} segments={10} bounds={[20, 2, 3]} volume={12} />
+      <SkyClouds reduced={reduced} />
       <Sparkles count={40} size={2} scale={[35, 7, 35]} position={[0, 3, 0]} speed={reduced ? 0 : 0.2} color="#fff5ce" />
       <Fireflies />
       {[-1, 1].map((s, i) => (
@@ -919,7 +958,9 @@ function Player() {
           setSelectedReviewer(null);
           return;
         }
-        s.set({ mode: s.mode === "exploring" ? "paused" : "exploring", bloom: null });
+        // In exploring mode, Esc simply frees the cursor (browser exits pointer lock).
+        if (s.mode === "exploring") return;
+        s.set({ mode: "exploring", bloom: null });
         return;
       }
       if (e.code === "KeyM" && ["exploring", "journal"].includes(s.mode)) {
@@ -954,7 +995,6 @@ function Player() {
     };
     const blur = () => {
       clear();
-      if (useGame.getState().mode === "exploring") useGame.getState().set({ mode: "paused" });
     };
     const mouse = (e: MouseEvent) => {
       const locked = document.pointerLockElement === gl.domElement;
@@ -976,16 +1016,19 @@ function Player() {
     const context = (e: Event) => e.preventDefault();
     const lockChange = () => {
       clear();
-      if (!document.pointerLockElement && useGame.getState().mode === "exploring")
-        useGame.getState().set({ mode: "paused" });
     };
     const pickButterfly = (e: PointerEvent) => {
       const s = useGame.getState();
-      if (s.mode !== "exploring" || !butterflyTargets.length) return;
+      const locked = document.pointerLockElement === gl.domElement;
+      // Only pick butterflies when the cursor is visible (photo mode or unlocked view),
+      // so random clicks during hidden-cursor exploration never pop up a reviewer card.
+      if (locked || (s.mode !== "photo" && s.mode !== "exploring") || !butterflyTargets.length) return;
       const el = e.target as HTMLElement | null;
       if (el && el.closest && el.closest("button,a,input,select,.modal,.scrim,.photo-controls")) return;
-      const locked = document.pointerLockElement === gl.domElement;
-      ndc.set(locked ? 0 : pointer.current.x, locked ? 0 : pointer.current.y);
+      ndc.set(
+        (e.clientX / window.innerWidth) * 2 - 1,
+        -(e.clientY / window.innerHeight) * 2 + 1,
+      );
       raycaster.setFromCamera(ndc, camera);
       const hits = raycaster.intersectObjects(butterflyTargets.map((t) => t.object), true);
       if (!hits.length) return;
@@ -1000,7 +1043,6 @@ function Player() {
       }
     };
     document.addEventListener("pointerlockchange", lockChange);
-    document.addEventListener("click", captureMouse);
     document.addEventListener("pointerdown", pickButterfly);
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
@@ -1010,7 +1052,6 @@ function Player() {
     gl.domElement.addEventListener("contextmenu", context);
     return () => {
       document.removeEventListener("pointerlockchange", lockChange);
-      document.removeEventListener("click", captureMouse);
       document.removeEventListener("pointerdown", pickButterfly);
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
@@ -1106,32 +1147,30 @@ function Player() {
       const pr = pondRadius(p.x, p.z);
       const nearFish = pr > 1.0 && pr < 1.72 && Math.abs(p.x) > 1.6;
       if (s.nearFish !== nearFish) s.set({ nearFish });
-      // Butterfly hover (for pointer-lock aiming).
-      hoverTimer.current += dt;
-      if (hoverTimer.current > 0.12) {
-        hoverTimer.current = 0;
-        if (butterflyTargets.length) {
-          const locked = document.pointerLockElement === gl.domElement;
-          const hx = locked ? 0 : pointer.current.x;
-          const hy = locked ? 0 : pointer.current.y;
-          ndc.set(hx, hy);
-          raycaster.setFromCamera(ndc, camera);
-          const hits = raycaster.intersectObjects(butterflyTargets.map((t) => t.object), true);
-          let found: { login: string; prId: number } | null = null;
-          if (hits.length) {
-            let obj: T.Object3D | null = hits[0].object;
-            while (obj && !found) {
-              const target = butterflyTargets.find((t) => t.object === obj);
-              if (target) found = { login: target.login, prId: target.pr.id };
-              obj = obj.parent;
-            }
+    }
+    // Butterfly hover only when the cursor is visible (photo mode or unlocked view).
+    hoverTimer.current += dt;
+    if (hoverTimer.current > 0.12) {
+      hoverTimer.current = 0;
+      const locked = document.pointerLockElement === gl.domElement;
+      if (!locked && (s.mode === "photo" || s.mode === "exploring") && butterflyTargets.length) {
+        ndc.set(pointer.current.x, pointer.current.y);
+        raycaster.setFromCamera(ndc, camera);
+        const hits = raycaster.intersectObjects(butterflyTargets.map((t) => t.object), true);
+        let found: { login: string; prId: number } | null = null;
+        if (hits.length) {
+          let obj: T.Object3D | null = hits[0].object;
+          while (obj && !found) {
+            const target = butterflyTargets.find((t) => t.object === obj);
+            if (target) found = { login: target.login, prId: target.pr.id };
+            obj = obj.parent;
           }
-          const cur = worldFrame.hoverButterfly;
-          if (cur?.login !== found?.login || cur?.prId !== found?.prId)
-            worldFrame.hoverButterfly = found;
-        } else if (worldFrame.hoverButterfly) {
-          worldFrame.hoverButterfly = null;
         }
+        const cur = worldFrame.hoverButterfly;
+        if (cur?.login !== found?.login || cur?.prId !== found?.prId)
+          worldFrame.hoverButterfly = found;
+      } else if (worldFrame.hoverButterfly) {
+        worldFrame.hoverButterfly = null;
       }
     }
     speedRef.current = T.MathUtils.lerp(speedRef.current, speed, dt * 10);
@@ -1139,10 +1178,42 @@ function Player() {
     Object.assign(playerPosition, { x: p.x, y: p.y, z: p.z });
     body.current!.position.copy(p);
     body.current!.position.y += speed ? Math.sin(phase.current * 2) * 0.025 : 0;
+    let snapCamera = false;
     if (s.mode === "landing") {
-      const t = state.clock.elapsedTime * 0.025;
-      desired.set(4 + Math.sin(t) * 3, 8.5, 27 + Math.cos(t) * 1.5);
-      look.set(0, 1.4, 2);
+      // Exact side-profile bridge framing matching Monet's 1899 Water-Lily Pond painting,
+      // then a single continuous silky glide ending seamlessly at the landing drift start.
+      const enterAt = worldFrame.paintingEnterAt;
+      if (enterAt > 0 && !s.reduced) {
+        const elapsed = (performance.now() - enterAt) / 1000;
+        const hold = 2.0;
+        const glide = 6.2;
+        if (elapsed < hold + glide) {
+          const u = T.MathUtils.clamp((elapsed - hold) / glide, 0, 1);
+          const ease = u * u * u * (u * (u * 6 - 15) + 10); // smootherstep: zero velocity jerk
+          const angle = ease * (Math.PI * 0.5);
+          const xStart = 11.8, zEnd = 23.2, xEnd = 4.0;
+          const arcX = Math.cos(angle) * xStart + (1 - Math.cos(angle)) * xEnd;
+          desired.set(
+            arcX,
+            T.MathUtils.lerp(2.05, 5.8, ease),
+            T.MathUtils.lerp(0.4, zEnd, Math.sin(angle)),
+          );
+          look.set(
+            T.MathUtils.lerp(0, p.x * 0.65, ease),
+            T.MathUtils.lerp(1.55, p.y + 1.45, ease),
+            T.MathUtils.lerp(0, p.z * 0.85, ease),
+          );
+          if (elapsed < 0.25) snapCamera = true;
+        } else {
+          const t = (elapsed - hold - glide) * 0.025;
+          desired.set(4 + Math.sin(t) * 3, 5.8 + (Math.cos(t) - 1) * 0.4, 23.2 + (Math.cos(t) - 1) * 1.2);
+          look.set(p.x * 0.65, p.y + 1.45, p.z * 0.85);
+        }
+      } else {
+        desired.set(11.8, 2.05, 0.4);
+        look.set(0, 1.55, 0);
+        snapCamera = true;
+      }
     } else if (s.mode === "bloom" && s.bloom) {
       if (lastMode.current !== "bloom") {
         bloomTime.current = 0;
@@ -1150,16 +1221,21 @@ function Player() {
       }
       bloomTime.current += dt;
       const pos = map.get(s.bloom.id) || flowerPositionFallback(s.bloom.id);
-      // Frame the bloom from the far side of the flower so the player does not block it.
+      // Frame the bloom from the far side of the flower, swung to one side so
+      // the player stands beside the bloom and we look down into the petals.
       let bx = pos[0] - p.x, bz = pos[2] - p.z;
-      const bl = Math.hypot(bx, bz);
+      let bl = Math.hypot(bx, bz);
       if (bl < 0.01) {
         bx = 0.7;
         bz = 0.7;
+        bl = Math.hypot(bx, bz);
       }
-      const bk = 2.2 / Math.max(0.01, Math.hypot(bx, bz));
-      desired.set(pos[0] + bx * bk, terrain(pos[0], pos[2]) + 1.95, pos[2] + bz * bk);
-      look.set(pos[0], terrain(pos[0], pos[2]) + 1.15, pos[2]);
+      const swing = 0.6;
+      const cs = Math.cos(swing), sn = Math.sin(swing);
+      const fx = (bx * cs - bz * sn) / bl, fz = (bx * sn + bz * cs) / bl;
+      const gy = terrain(pos[0], pos[2]);
+      desired.set(pos[0] + fx * 1.75, gy + 2.05, pos[2] + fz * 1.75);
+      look.set(pos[0], gy + 1.08, pos[2]);
       if (bloomTime.current > (s.reduced ? 5 : 9)) s.set({ mode: "exploring", bloom: null });
     } else if (s.mode === "timelapse") {
       const a = state.clock.elapsedTime * 0.1;
@@ -1199,7 +1275,7 @@ function Player() {
         }
       }
     }
-    camera.position.lerp(desired, s.reduced ? 1 : 1 - Math.exp(-dt * 5));
+    camera.position.lerp(desired, s.reduced || snapCamera ? 1 : 1 - Math.exp(-dt * 5));
     camera.lookAt(look);
     lastMode.current = s.mode;
     const firstButterfly = butterflyTargets[0];
@@ -1267,6 +1343,169 @@ function WorldReadyGate() {
   return null;
 }
 
+function MonetPainterPass() {
+  const { gl, scene, camera, size } = useThree();
+  const painting = useGame((s) => s.painting);
+  const quality = useGame((s) => s.quality);
+
+  const target = useMemo(
+    () =>
+      new T.WebGLRenderTarget(1, 1, {
+        minFilter: T.LinearFilter,
+        magFilter: T.LinearFilter,
+        type: T.UnsignedByteType,
+      }),
+    [],
+  );
+  const post = useMemo(() => {
+    const cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const mat = new T.ShaderMaterial({
+      uniforms: {
+        tDiffuse: { value: target.texture },
+        uTexel: { value: new T.Vector2(1 / 1280, 1 / 720) },
+        uRadius: { value: 1.5 },
+        uNight: { value: 0 },
+      },
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = vec4(position.xy, 0.0, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform sampler2D tDiffuse;
+        uniform vec2 uTexel;
+        uniform float uRadius;
+        uniform float uNight;
+        varying vec2 vUv;
+
+        // Lightweight hash for subtle linen canvas weave & impasto dab texture.
+        float hash(vec2 p) {
+          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+        }
+
+        // Fast 4-sector painterly filter: averages into soft Impressionist brush strokes
+        // while keeping bridge, flower, and character silhouettes crisp.
+        vec3 painterly(vec2 uv, vec2 t) {
+          vec3 c0 = texture2D(tDiffuse, uv).rgb;
+          vec3 m[4];
+          vec3 s[4];
+          vec2 dirs[4];
+          dirs[0] = vec2(-1.0, -1.0);
+          dirs[1] = vec2( 1.0, -1.0);
+          dirs[2] = vec2(-1.0,  1.0);
+          dirs[3] = vec2( 1.0,  1.0);
+          float r = uRadius;
+          for (int k = 0; k < 4; k++) {
+            vec2 d = dirs[k] * t * r;
+            vec3 a = texture2D(tDiffuse, uv + d * 0.55).rgb;
+            vec3 b = texture2D(tDiffuse, uv + d * 1.15).rgb;
+            vec3 cc = texture2D(tDiffuse, uv + vec2(d.x * 1.25, d.y * 0.35)).rgb;
+            vec3 mean = (c0 + a + b + cc) * 0.25;
+            vec3 var = (
+              (c0 - mean) * (c0 - mean) +
+              (a  - mean) * (a  - mean) +
+              (b  - mean) * (b  - mean) +
+              (cc - mean) * (cc - mean)
+            ) * 0.25;
+            m[k] = mean;
+            s[k] = var;
+          }
+          float minV = 1e9;
+          vec3 outCol = c0;
+          for (int k = 0; k < 4; k++) {
+            float lumV = s[k].r + s[k].g + s[k].b;
+            if (lumV < minV) {
+              minV = lumV;
+              outCol = m[k];
+            }
+          }
+          return mix(c0, outCol, 0.72);
+        }
+
+        void main() {
+          vec2 uv = vUv;
+          vec3 raw = texture2D(tDiffuse, uv).rgb;
+          float paintAmt = 1.0 - smoothstep(0.0, 0.85, uNight);
+
+          // Gentle brushstroke UV ripple keyed to canvas coordinates (static, zero flicker).
+          float dab = sin(uv.x * 260.0 + uv.y * 140.0) * cos(uv.y * 230.0 - uv.x * 110.0);
+          vec2 warped = uv + vec2(dab, -dab * 0.7) * uTexel * 0.55;
+
+          vec3 col = painterly(warped, uTexel);
+
+          // Monet Giverny daytime harmony: sage/blue-lilac shadows & creamy sunlit highlights.
+          float lum = dot(col, vec3(0.299, 0.587, 0.114));
+          col = mix(col * vec3(0.84, 0.90, 0.98), col * vec3(1.06, 1.04, 0.94), smoothstep(0.18, 0.82, lum));
+          col = max(col, vec3(0.05, 0.08, 0.07));
+          float g = dot(col, vec3(0.299, 0.587, 0.114));
+          col = mix(vec3(g), col, 1.14);
+
+          // Soft canvas linen weave & impasto grain.
+          vec2 px = gl_FragCoord.xy;
+          float weave = sin(px.x * 1.15) * 0.5 + 0.5;
+          float weft = sin(px.y * 1.2) * 0.5 + 0.5;
+          float grain = (hash(floor(px * 0.85)) - 0.5) * 0.035;
+          col += (weave * 0.012 + weft * 0.010 - 0.011) + grain;
+
+          // Delicate gallery-painting edge softening.
+          vec2 edge = (uv - 0.5) * vec2(1.05, 1.1);
+          col *= 1.0 - smoothstep(0.55, 1.02, length(edge)) * 0.22;
+
+          // Blend seamlessly to crisp un-filtered render in night mode.
+          col = mix(raw, clamp(col, 0.0, 1.0), paintAmt);
+          gl_FragColor = vec4(col, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }
+      `,
+      depthTest: false,
+      depthWrite: false,
+    });
+    const quad = new T.Mesh(new T.PlaneGeometry(2, 2), mat);
+    const sc = new T.Scene();
+    sc.add(quad);
+    return { cam, mat, sc, quad };
+  }, [target]);
+
+  useEffect(() => {
+    const scale = quality === "high" ? 0.92 : 0.72;
+    const dpr = Math.min(gl.getPixelRatio(), quality === "high" ? 1.5 : 1);
+    const w = Math.max(1, Math.round(size.width * dpr * scale));
+    const h = Math.max(1, Math.round(size.height * dpr * scale));
+    target.setSize(w, h);
+    post.mat.uniforms.uTexel.value.set(1 / w, 1 / h);
+    post.mat.uniforms.uRadius.value = quality === "high" ? 1.75 : 1.1;
+  }, [gl, size.width, size.height, quality, target, post]);
+
+  useEffect(
+    () => () => {
+      target.dispose();
+      post.quad.geometry.dispose();
+      post.mat.dispose();
+    },
+    [target, post],
+  );
+
+  // Priority 1 owns the render loop; bypass Monet filter completely in dark/night mode.
+  useFrame(() => {
+    const n = worldFrame.nightProgress;
+    if (!painting || n >= 0.99) {
+      gl.setRenderTarget(null);
+      gl.render(scene, camera);
+      return;
+    }
+    post.mat.uniforms.uNight.value = n;
+    gl.setRenderTarget(target);
+    gl.render(scene, camera);
+    gl.setRenderTarget(null);
+    gl.render(post.sc, post.cam);
+  }, 1);
+
+  return null;
+}
+
 export default function Garden() {
   const prs = useGame((s) => s.snapshot.contributions);
   const quality = useGame((s) => s.quality);
@@ -1291,6 +1530,7 @@ export default function Garden() {
       </Suspense>
       <TimelapseDriver />
       <WorldReadyGate />
+      <MonetPainterPass />
     </Canvas>
   );
 }

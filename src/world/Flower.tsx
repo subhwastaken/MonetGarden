@@ -19,7 +19,9 @@ import {
 
 const palette = [
   "#fff8e8",
+  "#fff6df",
   "#fdf1cf",
+  "#fffbe8",
   "#f8e08f",
   "#a9d3ec",
   "#c9b9ee",
@@ -95,11 +97,11 @@ export default function Flower({
     const petal = new T.MeshStandardMaterial({
       color: "#ffffff",
       vertexColors: true,
-      roughness: 0.84,
+      roughness: 0.62,
       metalness: 0,
       side: T.DoubleSide,
-      emissive: new T.Color("#fff0c6"),
-      emissiveIntensity: 0.2,
+      emissive: new T.Color("#000000"),
+      emissiveIntensity: 0.06,
     });
     const stem = new T.MeshStandardMaterial({ color: "#5c8a45", roughness: 0.82 });
     const leaf = new T.MeshStandardMaterial({
@@ -129,6 +131,7 @@ export default function Flower({
   );
   useEffect(() => {
     mats.petal.color.set(color);
+    mats.petal.emissive.set(color);
     mats.stem.color.set(closed ? "#8f9a63" : draft ? "#79a856" : "#5c8a45");
     mats.leaf.color.set(closed ? "#9fae72" : draft ? "#86b45c" : "#6fa24e");
     mats.center.color.set(openStatus ? "#e3b043" : "#f2c14e");
@@ -151,7 +154,7 @@ export default function Flower({
       const cs =
         closed || draft || kind === "none"
           ? 0.0001
-          : (0.4 + 0.6 * open) * 1.15 * (kind === "cup" ? 0.6 : 1);
+          : (0.4 + 0.6 * open) * 1.3 * (kind === "cup" ? 0.6 : 1);
       center.current.scale.setScalar(cs);
     }
     if (plant.current) {
@@ -162,9 +165,9 @@ export default function Flower({
         : (closed ? 0.18 : 0) + Math.sin(state.clock.elapsedTime * 1.1 + seed) * 0.03;
     }
     const night = worldFrame.nightProgress;
-    mats.petal.emissiveIntensity = 0.2 + night * 0.45;
-    mats.center.emissiveIntensity = 0.12 + night * 1.0;
-    mats.leaf.emissiveIntensity = night * 0.08;
+    mats.petal.emissiveIntensity = 0.04 + night * 0.14;
+    mats.center.emissiveIntensity = 0.14 + night * 0.95;
+    mats.leaf.emissiveIntensity = night * 0.06;
   });
 
   return (
@@ -195,7 +198,7 @@ export default function Flower({
             <group ref={head}>
               <mesh geometry={headGeo} material={mats.petal} castShadow />
             </group>
-            <mesh ref={center} geometry={centerGeo} material={mats.center} position={[0, 0.05, 0]} />
+            <mesh ref={center} geometry={centerGeo} material={mats.center} position={[0, 0.03, 0]} />
             <mesh position={[0, -0.07, 0]} material={mats.stem}>
               <coneGeometry args={[0.085, 0.16, 12, 1, true]} />
             </mesh>

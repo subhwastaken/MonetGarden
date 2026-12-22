@@ -39,7 +39,9 @@ type Entry = {
 };
 const palette = [
   "#fff8e8",
+  "#fff6df",
   "#fdf1cf",
+  "#fffbe8",
   "#f8e08f",
   "#a9d3ec",
   "#c9b9ee",
@@ -81,6 +83,33 @@ function FlowersInner({ entries }: { entries: Entry[] }) {
   const budMat = useRef<T.MeshStandardMaterial>(null);
   const centerMat = useRef<T.MeshStandardMaterial>(null);
   const leafMat = useRef<T.MeshStandardMaterial>(null);
+  const glowMat = useRef<T.PointsMaterial>(null);
+
+  // Soft radial golden halo texture shared by all fully bloomed (merged) flowers.
+  const glow = useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 64;
+    const ctx = c.getContext("2d")!;
+    const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, "rgba(255, 224, 130, 0.95)");
+    g.addColorStop(0.35, "rgba(255, 200, 96, 0.45)");
+    g.addColorStop(0.7, "rgba(244, 178, 84, 0.12)");
+    g.addColorStop(1, "rgba(244, 178, 84, 0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 64);
+    const tex = new T.CanvasTexture(c);
+    const positions = new Float32Array(n * 3);
+    const geomGlow = new T.BufferGeometry();
+    geomGlow.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
+    return { tex, geomGlow };
+  }, [n]);
+  useEffect(
+    () => () => {
+      glow.tex.dispose();
+      glow.geomGlow.dispose();
+    },
+    [glow],
+  );
 
   const headMesh = (kind: HeadKind) =>
     kind === "bloom" ? bloomRef.current : kind === "cup" ? cupRef.current : budRef.current;
@@ -161,6 +190,13 @@ function FlowersInner({ entries }: { entries: Entry[] }) {
       dummy.scale.set(cs, cs, cs);
       dummy.updateMatrix();
       centers.current.setMatrixAt(i, dummy.matrix);
+    }
+    // Subtle golden halo for fully bloomed (merged) flowers.
+    const gPos = glow.geomGlow.attributes.position as T.BufferAttribute;
+    if (show && e.status === "merged" && e.kind === "bloom") {
+      gPos.setXYZ(i, top.x, top.y + 0.06, top.z);
+    } else {
+      gPos.setXYZ(i, 0, -9999, 0);
     }
     // Leaves
     for (let k = 0; k < 3; k++) {
@@ -250,6 +286,7 @@ function FlowersInner({ entries }: { entries: Entry[] }) {
     if (cupRef.current && dirty.current.heads) cupRef.current.instanceMatrix.needsUpdate = true;
     if (budRef.current && dirty.current.heads) budRef.current.instanceMatrix.needsUpdate = true;
     if (centers.current && dirty.current.centers) centers.current.instanceMatrix.needsUpdate = true;
+    glow.geomGlow.attributes.position.needsUpdate = true;
     dirty.current = { heads: false, leaves: false, centers: false, stems: false };
     for (const m of [bloomRef.current, cupRef.current, budRef.current, centers.current, leaves.current, stems.current]) {
       if (m) m.boundingSphere = null as unknown as T.Sphere;
@@ -315,13 +352,18 @@ function FlowersInner({ entries }: { entries: Entry[] }) {
       }
       if (changed) flush();
     }
-    // Soft warm glow on merged blooms, stronger glow at night.
+    // Keep petal emissive subtle so each flower's real colors & petal creases stay crisp at night.
+    // Warm golden centers provide the luminous night glow.
     const night = worldFrame.nightProgress;
-    if (bloomMat.current) bloomMat.current.emissiveIntensity = 0.2 + night * 0.45;
-    if (cupMat.current) cupMat.current.emissiveIntensity = night * 0.32;
-    if (budMat.current) budMat.current.emissiveIntensity = night * 0.12;
-    if (centerMat.current) centerMat.current.emissiveIntensity = 0.1 + night * 1.0;
-    if (leafMat.current) leafMat.current.emissiveIntensity = night * 0.08;
+    if (bloomMat.current) bloomMat.current.emissiveIntensity = 0.03 + night * 0.05;
+    if (cupMat.current) cupMat.current.emissiveIntensity = night * 0.04;
+    if (budMat.current) budMat.current.emissiveIntensity = night * 0.03;
+    if (centerMat.current) centerMat.current.emissiveIntensity = 0.14 + night * 0.95;
+    if (leafMat.current) leafMat.current.emissiveIntensity = night * 0.06;
+    if (glowMat.current) {
+      const pulse = 0.92 + Math.sin(state.clock.elapsedTime * 1.4) * 0.08;
+      glowMat.current.opacity = (0.28 + night * 0.34) * pulse;
+    }
     void state.clock;
   });
 
@@ -346,11 +388,11 @@ function FlowersInner({ entries }: { entries: Entry[] }) {
           ref={bloomMat}
           color="#ffffff"
           vertexColors
-          roughness={0.84}
+          roughness={0.62}
           metalness={0}
           side={T.DoubleSide}
-          emissive="#fff0c6"
-          emissiveIntensity={0.2}
+          emissive="#c9c2df"
+          emissiveIntensity={0.03}
         />
       </instancedMesh>
       <instancedMesh ref={cupRef} args={[geom.cup, undefined, n]} frustumCulled={false}>
@@ -358,10 +400,10 @@ function FlowersInner({ entries }: { entries: Entry[] }) {
           ref={cupMat}
           color="#ffffff"
           vertexColors
-          roughness={0.84}
+          roughness={0.62}
           metalness={0}
           side={T.DoubleSide}
-          emissive="#fff0c6"
+          emissive="#c9c2df"
           emissiveIntensity={0}
         />
       </instancedMesh>
@@ -370,10 +412,10 @@ function FlowersInner({ entries }: { entries: Entry[] }) {
           ref={budMat}
           color="#ffffff"
           vertexColors
-          roughness={0.86}
+          roughness={0.66}
           metalness={0}
           side={T.DoubleSide}
-          emissive="#fff0c6"
+          emissive="#c9c2df"
           emissiveIntensity={0}
         />
       </instancedMesh>
@@ -386,6 +428,19 @@ function FlowersInner({ entries }: { entries: Entry[] }) {
           emissiveIntensity={0.1}
         />
       </instancedMesh>
+      <points geometry={glow.geomGlow} frustumCulled={false}>
+        <pointsMaterial
+          ref={glowMat}
+          map={glow.tex}
+          color="#ffe08a"
+          size={0.95}
+          sizeAttenuation
+          transparent
+          opacity={0.28}
+          depthWrite={false}
+          blending={T.AdditiveBlending}
+        />
+      </points>
     </group>
   );
 }
@@ -410,7 +465,7 @@ export default function Flowers({ prs }: { prs: Contribution[] }) {
       const leanX = (rng() - 0.5) * 0.08;
       const droop = status === "closed" ? 0.33 + rng() * 0.3 : 0;
       const headScale =
-        (status === "merged" ? 1.28 : status === "open" ? 1.08 : 0.92) * (0.9 + rng() * 0.2);
+        (status === "merged" ? 1.18 : status === "open" ? 1.06 : 0.92) * (0.9 + rng() * 0.2);
       const leafCount = status === "draft" ? 3 : 2;
       return {
         pr,

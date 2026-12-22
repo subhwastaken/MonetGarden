@@ -1,6 +1,20 @@
-# MergeGarden
+# Monet Merge Garden
 
-A playable third-person browser garden built with React, Three.js, and React Three Fiber. Walk, run, jump, cross the lily pond bridge, and open flowers containing public GitHub pull requests.
+A playable third-person browser garden inspired by Claude Monet's Giverny lily pond, built with React, Three.js, and React Three Fiber. Step through the framed painting into a living 3D world where your public GitHub pull requests grow into flowers.
+
+<p align="center">
+  <img src="public/monet-giverny.jpg" alt="Claude Monet — The Water-Lily Pond, Giverny (1899)" width="620" />
+  <br />
+  <sub><em>Inspiration:</em> Claude Monet — <em>The Water-Lily Pond</em>, Giverny (1899), via <a href="https://artsandculture.google.com/usergallery/impressionism-monet-s-lily-garden-in-giverny/ggKyII_ttwaVIA">Google Arts &amp; Culture</a>.</sub>
+</p>
+
+## Highlights
+
+- **Gallery entry & bridge reveal:** Opens on a matte walnut-framed print of Monet's *The Water-Lily Pond*. Click **Step into the painting** to zoom inside the canvas, land at the matching side-profile bridge view, and smoothly glide toward your character.
+- **One plant per public PR:** Scales dynamically up to **1,000** public authored pull requests (merged = full bloom with a soft golden glow, open = bud, draft = sprout, closed unmerged = wildflower).
+- **Light-mode painterly filter:** Optional brushstroke & canvas-grain post-pass toggleable in Settings (automatically bypassed in night mode so petals stay crisp under moonlight).
+- **Night garden & 3D sky:** Switch between sunlit day and moonlit night with fireflies, calm low-poly 3D clouds, and a real-time pond reflection.
+- **Gemini PR memories:** Optional server-side Gemini summaries explain what changed in each PR from GitHub metadata and patch excerpts.
 
 ## Run locally
 
@@ -37,7 +51,7 @@ Audio is muted initially. Enable it in the HUD or settings. The soundscape and c
 
 The app requests the default public-data scope. OAuth tokens remain in an encrypted HttpOnly session cookie, handled by the backend; they are not placed in localStorage or exposed to client JavaScript. Sessions last eight hours. OAuth state is validated and consumed before exchanging the code. Public username lookup works without login but is subject to GitHub's anonymous rate limits. An optional server-only `GITHUB_TOKEN` improves those limits.
 
-Public profile gardens load up to 60 recently updated public authored pull requests and disclose the full result count. Closed PRs with GitHub merge timestamps become blooms; other closed PRs become wildflowers. Open and draft PRs remain buds/sprouts. Public review identities are loaded on demand. No private-repository access is requested.
+Public profile gardens load up to 1,000 recently updated public authored pull requests (via GraphQL with REST fallback) and disclose the full result count. Closed PRs with GitHub merge timestamps become blooms with a soft golden glow; other closed PRs become wildflowers. Open and draft PRs remain buds/sprouts. Public review identities are loaded on demand. No private-repository access is requested.
 
 OAuth documentation: https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps
 

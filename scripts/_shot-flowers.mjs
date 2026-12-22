@@ -103,8 +103,13 @@ await page.route("**/api/pr/fixture/garden/21", (route) =>
 );
 await page.goto("http://localhost:5173", { waitUntil: "domcontentloaded" });
 await page.waitForSelector('canvas[data-mode="landing"]');
+const enterIntro = page.getByRole("button", { name: /Yes, enter/ });
+if (await enterIntro.count()) {
+  await enterIntro.click();
+  await page.waitForTimeout(1200);
+}
 await page.getByLabel("PLANT YOUR GITHUB GARDEN").fill("fixture");
-await page.getByRole("button", { name: "Enter garden" }).click();
+await page.getByRole("button", { name: /Enter garden/ }).click();
 await page.waitForSelector('canvas[data-mode="exploring"]');
 await page.waitForTimeout(600);
 await page.getByRole("button", { name: /Click to explore/ }).click();
@@ -122,11 +127,11 @@ await page.keyboard.press("e");
 await page.getByRole("button", { name: /Replay bloom/ }).click();
 await page.waitForTimeout(5600);
 await page.screenshot({ path: "/tmp/mg-ghibli-bloom.png" });
-await page.getByRole("button", { name: "Return to garden" }).click();
+await page.getByRole("button", { name: /Return to garden/ }).click();
 await page.waitForTimeout(500);
 // Night view.
 await page.keyboard.press("Escape");
-await page.getByRole("button", { name: "Back to the garden" }).click();
+await page.getByRole("button", { name: /Back to the garden/ }).click();
 await page.waitForTimeout(250);
 await page.getByRole("button", { name: /night garden/i }).click();
 await page.waitForTimeout(2400);

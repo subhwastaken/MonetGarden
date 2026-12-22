@@ -1,4 +1,5 @@
 import { captureMouse } from "../game/mouse";
+import { worldFrame } from "../game/worldState";
 import {
   Component,
   Suspense,
@@ -57,6 +58,7 @@ function Icon({ name }: { name: string }) {
           camera: "▣",
           book: "☷",
           pause: "Ⅱ",
+          settings: "⚙",
           github: "⌘",
           arrow: "↗",
           moon: "☾",
@@ -285,6 +287,17 @@ function Memory({ pr }: { pr: Contribution }) {
 }
 export default function App() {
   const [mouseCaptured, setMouseCaptured] = useState(false);
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== "undefined"
+      ? window.matchMedia("(max-width: 768px), (pointer: coarse) and (max-width: 1024px)").matches
+      : false,
+  );
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 768px), (pointer: coarse) and (max-width: 1024px)");
+    const syncMobile = () => setIsMobile(mq.matches);
+    mq.addEventListener("change", syncMobile);
+    return () => mq.removeEventListener("change", syncMobile);
+  }, []);
   useEffect(() => {
     const sync = () => setMouseCaptured(Boolean(document.pointerLockElement));
     document.addEventListener("pointerlockchange", sync);
@@ -306,6 +319,12 @@ export default function App() {
   const [progress, setProgress] = useState<{ loaded: number; total: number } | null>(null);
   const [tlOpen, setTlOpen] = useState(false);
   const [tlMessage, setTlMessage] = useState("");
+  const [intro, setIntro] = useState<"open" | "expanding" | "done">("open");
+  useEffect(() => {
+    if (intro !== "expanding") return;
+    const t = window.setTimeout(() => setIntro("done"), s.reduced ? 0 : 1450);
+    return () => window.clearTimeout(t);
+  }, [intro, s.reduced]);
   useEffect(() => {
     fetch("/api/session")
       .then((r) => r.json())
@@ -487,7 +506,7 @@ export default function App() {
       ctx.shadowColor = "#233a30";
       ctx.shadowBlur = 5;
       ctx.fillText(
-        `MergeGarden — Painted by ${s.snapshot.profile.login}`,
+        `Monet Merge Garden — Painted by ${s.snapshot.profile.login}`,
         out.width * 0.04,
         out.height * 0.94,
       );
@@ -509,6 +528,29 @@ export default function App() {
     }
   }
   const close = () => s.set({ mode: "exploring" });
+  if (isMobile) {
+    return (
+      <main className="desktop-only">
+        <div className="monet-gallery-wall" />
+        <div className="desktop-only-card">
+          <div className="monet-frame desktop-only-frame">
+            <img
+              className="monet-painting"
+              src="/monet-giverny.jpg"
+              alt="Claude Monet's The Water-Lily Pond in Giverny (1899)"
+            />
+          </div>
+          <p className="eyebrow">MONET MERGE GARDEN</p>
+          <h1>Best experienced on a laptop or desktop.</h1>
+          <p>
+            This interactive 3D garden uses keyboard and mouse controls and
+            isn’t optimized for mobile yet. Please open it on a laptop or
+            desktop computer to step inside.
+          </p>
+        </div>
+      </main>
+    );
+  }
   return (
     <main>
       <div className="world">
@@ -521,16 +563,66 @@ export default function App() {
         </WorldBoundary>
       </div>
       <div className="vignette" />
-      {!s.worldReady && (
+      {!s.worldReady && intro === "done" && (
         <div className="world-veil" role="status">
           <span>Planting the trees and flowers…</span>
         </div>
       )}
+      {s.mode === "landing" && intro !== "done" && (
+        <div
+          className={`monet-intro ${intro === "expanding" ? "is-expanding" : ""}`}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="monet-intro-title"
+        >
+          <div className="monet-gallery-wall" />
+          <div className="monet-stage">
+            <button
+              type="button"
+              className="monet-frame-btn"
+              aria-label="Step into the painting"
+              onClick={() => {
+                worldFrame.paintingEnterAt = performance.now();
+                setIntro(s.reduced ? "done" : "expanding");
+                chime();
+              }}
+            >
+              <span className="monet-frame">
+                <img
+                  className="monet-painting"
+                  src="/monet-giverny.jpg"
+                  alt="Claude Monet's The Water-Lily Pond in Giverny (1899)"
+                />
+              </span>
+            </button>
+            <div className="monet-caption">
+              <h2 id="monet-intro-title">MONET MERGE GARDEN</h2>
+              <p className="monet-credit">
+                after Claude Monet · <em>The Water-Lily Pond, 1899</em>
+              </p>
+              <button
+                type="button"
+                className="monet-intro-cta"
+                onClick={() => {
+                  worldFrame.paintingEnterAt = performance.now();
+                  setIntro(s.reduced ? "done" : "expanding");
+                  chime();
+                }}
+              >
+                STEP INTO THE PAINTING
+              </button>
+              <small className="monet-prompt">
+                Ready to enter the garden made by you?
+              </small>
+            </div>
+          </div>
+        </div>
+      )}
       {s.mode === "landing" ? (
-        <>
+        <div className={`landing-layer ${intro === "done" ? "is-visible" : intro === "expanding" ? "is-revealing" : ""}`}>
           <header className="landing-header">
             <a className="brand" href="/">
-              ❧ <span>MergeGarden</span>
+              <span>Monet Merge Garden</span>
             </a>
             <span className="edition">A LITTLE WORLD, GROWN BY YOU</span>
           </header>
@@ -648,7 +740,7 @@ export default function App() {
             </span>
             <span>01 — THE GARDEN</span>
           </footer>
-        </>
+        </div>
       ) : (
         <>
           {s.mode !== "photo" && (
@@ -658,7 +750,7 @@ export default function App() {
                   className="brand text-button"
                   onClick={() => s.set({ mode: "paused" })}
                 >
-                  ❧ <span>MergeGarden</span>
+                  <span>Monet Merge Garden</span>
                 </button>
                 <div className="location">
                   <span>THE LILY GARDEN</span>
@@ -712,11 +804,11 @@ export default function App() {
                     <Icon name="camera" />
                   </button>
                   <button
-                    aria-label="Pause"
-                    title="Pause (Esc)"
+                    aria-label="Settings"
+                    title="Settings"
                     onClick={() => s.set({ mode: "paused" })}
                   >
-                    <Icon name="pause" />
+                    <Icon name="settings" />
                   </button>
                 </div>
               </header>
@@ -748,7 +840,9 @@ export default function App() {
                 <span>
                   <kbd>SPACE</kbd> jump
                 </span>
-                <span>mouse to look · Esc releases cursor</span>
+                <span>
+                  <kbd>Esc</kbd> shows cursor · click butterflies
+                </span>
               </div>
               <div className="discovered">
                 ✧ {s.discovered.length} / {s.snapshot.contributions.length}
@@ -760,9 +854,6 @@ export default function App() {
             <button className="capture-mouse" onClick={() => captureMouse()}>
               Click to explore · capture mouse
             </button>
-          )}
-          {s.mode === "exploring" && mouseCaptured && (
-            <div className="crosshair" aria-hidden="true" />
           )}
           {s.mode === "exploring" && (s.near || s.nearPetal != null || s.nearFish) && (
             <button
@@ -979,6 +1070,18 @@ export default function App() {
                   />
                 </label>
                 <label>
+                  <span>
+                    Canvas finish{" "}
+                    {s.night && <small>(light mode only)</small>}
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={s.painting && !s.night}
+                    disabled={s.night}
+                    onChange={(e) => s.set({ painting: e.target.checked })}
+                  />
+                </label>
+                <label>
                   Graphics{" "}
                   <select
                     value={s.quality}
@@ -1032,14 +1135,14 @@ export default function App() {
                 Photo: P · Pause: Esc
                 <br />
                 Music: “Peaceful Tune 2” by Tozan (CC0, OpenGameArt).
-                Character: original MergeGarden adventurer.
+                Character: original Monet Merge Garden adventurer.
               </p>
             </Modal>
           )}
           {s.mode === "photo" && (
             <div className="photo-controls">
               <span>
-                PHOTO MODE <small>Drag to compose · scroll to zoom</small>
+                PHOTO MODE <small>Drag to compose · scroll to zoom · click a butterfly for reviewers</small>
               </span>
               <button onClick={capture} disabled={capturing}>
                 {capturing ? "Saving…" : "Capture painting ↗"}

@@ -9,6 +9,7 @@ export const worldFrame = {
   feedFishAt: 0,
   hoverButterfly: null as { login: string; prId: number } | null,
   nightProgress: 0,
+  paintingEnterAt: 0,
 };
 export type ButterflyTarget = {
   object: T.Object3D;

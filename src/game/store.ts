@@ -41,6 +41,7 @@ type GameState = {
   reduced: boolean;
   quality: "high" | "low";
   night: boolean;
+  painting: boolean;
   worldReady: boolean;
   discovered: number[];
   petals: number[];
@@ -69,6 +70,7 @@ export const useGame = create<GameState>((set) => ({
     ) === "true",
   quality: pref("mg-quality", "high") as "high" | "low",
   night: pref("mg-night", "false") === "true",
+  painting: pref("mg-painting", "true") === "true",
   worldReady: false,
   discovered: [],
   petals: [],
@@ -86,6 +88,7 @@ useGame.subscribe((s, prev) => {
     localStorage.setItem("mg-reduced", String(s.reduced));
     localStorage.setItem("mg-quality", s.quality);
     localStorage.setItem("mg-night", String(s.night));
+    localStorage.setItem("mg-painting", String(s.painting));
   } catch {}
   if (s.reduced !== prev.reduced) {
     document.documentElement.classList.toggle("reduced-motion", s.reduced);
@@ -131,12 +134,14 @@ export function collectPetal(index: number) {
   if (s.muted) return;
   playPetals(s.volume);
 }
+let reviewerReturnMode: Mode = "exploring";
 export function setSelectedReviewer(choice: ReviewerChoice | null) {
   const s = useGame.getState();
   worldFrame.hoverButterfly = null;
+  if (choice) reviewerReturnMode = s.mode === "photo" ? "photo" : "exploring";
   s.set({
     selectedReviewer: choice,
-    mode: choice ? "review" : "exploring",
+    mode: choice ? "review" : reviewerReturnMode,
   });
   if (choice && !s.muted) playChime(s.volume * 0.6);
 }
