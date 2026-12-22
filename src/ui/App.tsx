@@ -482,7 +482,7 @@ export default function App() {
       ctx.shadowColor = "#233a30";
       ctx.shadowBlur = 5;
       ctx.fillText(
-        `Monet Merge Garden — Painted by ${s.snapshot.profile.login}`,
+        `Monet Garden — Painted by ${s.snapshot.profile.login}`,
         out.width * 0.04,
         out.height * 0.94,
       );
@@ -493,7 +493,7 @@ export default function App() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `mergegarden-${s.snapshot.profile.login}.png`;
+      a.download = `monetgarden-${s.snapshot.profile.login}.png`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       setNotice("Your garden photograph has been saved.");
@@ -516,7 +516,7 @@ export default function App() {
               alt="Claude Monet's The Water-Lily Pond in Giverny (1899)"
             />
           </div>
-          <p className="eyebrow">MONET MERGE GARDEN</p>
+          <p className="eyebrow">MONET GARDEN</p>
           <h1>Best experienced on a laptop or desktop.</h1>
           <p>
             This interactive 3D garden uses keyboard and mouse controls and
@@ -572,7 +572,7 @@ export default function App() {
               </span>
             </button>
             <div className="monet-caption">
-              <h2 id="monet-intro-title">MONET MERGE GARDEN</h2>
+              <h2 id="monet-intro-title">MONET GARDEN</h2>
               <p className="monet-credit">
                 after Claude Monet · <em>The Water-Lily Pond, 1899</em>
               </p>
@@ -598,7 +598,7 @@ export default function App() {
         <div className={`landing-layer ${intro === "done" ? "is-visible" : intro === "expanding" ? "is-revealing" : ""}`}>
           <header className="landing-header">
             <a className="brand" href="/">
-              <span>Monet Merge Garden</span>
+              <span>Monet Garden</span>
             </a>
             <span className="edition">A LITTLE WORLD, GROWN BY YOU</span>
           </header>
@@ -708,7 +708,7 @@ export default function App() {
                   className="brand text-button"
                   onClick={() => s.set({ mode: "paused" })}
                 >
-                  <span>Monet Merge Garden</span>
+                  <span>Monet Garden</span>
                 </button>
                 <div className="location">
                   <span>THE LILY GARDEN</span>
@@ -1079,7 +1079,7 @@ export default function App() {
                 Photo: P · Pause: Esc
                 <br />
                 Music: “Peaceful Tune 2” by Tozan (CC0, OpenGameArt).
-                Character: original Monet Merge Garden adventurer.
+                Character: original Monet Garden adventurer.
               </p>
             </Modal>
           )}

@@ -30,7 +30,7 @@ async function github(endpoint: string, token?: string) {
   const r = await fetch("https://api.github.com" + endpoint, {
     headers: {
       Accept: "application/vnd.github+json",
-      "User-Agent": "MergeGarden",
+      "User-Agent": "MonetGarden",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     signal: AbortSignal.timeout(15000),

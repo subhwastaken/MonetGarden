@@ -192,7 +192,7 @@ try {
     Math.hypot(aimed.x, aimed.y) < 45,
     `butterfly under the crosshair (${aimed.x.toFixed(0)}, ${aimed.y.toFixed(0)})`,
   );
-  await page.screenshot({ path: "/tmp/mergegarden-features-butterfly.png" });
+  await page.screenshot({ path: "/tmp/monetgarden-features-butterfly.png" });
   // Click without moving the mouse: pointer lock aims from the screen center.
   await page.mouse.down();
   await page.mouse.up();
@@ -217,11 +217,11 @@ try {
   assert.equal(await page.evaluate(() => document.documentElement.classList.contains("night")), true);
   assert.equal(await page.evaluate(() => localStorage.getItem("mg-night")), "true");
   // Look at the new flowers in night mode: field close-up and detailed bloom.
-  await page.screenshot({ path: "/tmp/mergegarden-features-night-flowers.png" });
+  await page.screenshot({ path: "/tmp/monetgarden-features-night-flowers.png" });
   await page.keyboard.press("e");
   await page.getByRole("button", { name: /Replay bloom/ }).click();
   await page.waitForTimeout(5600);
-  await page.screenshot({ path: "/tmp/mergegarden-features-night-bloom.png" });
+  await page.screenshot({ path: "/tmp/monetgarden-features-night-bloom.png" });
   await page.getByRole("button", { name: "Return to garden" }).click();
   await page.waitForTimeout(400);
   await page.reload();
@@ -280,7 +280,7 @@ try {
   await page.waitForTimeout(1000);
   const secondDate = await page.locator(".timelapse-overlay h2").textContent();
   assert.notEqual(firstDate, secondDate, "date counter advances");
-  await page.screenshot({ path: "/tmp/mergegarden-features-timelapse.png" });
+  await page.screenshot({ path: "/tmp/monetgarden-features-timelapse.png" });
   await page.getByRole("button", { name: /Skip time-lapse/ }).click();
   await page.waitForTimeout(900);
   const end = await read(page);
@@ -344,7 +344,7 @@ try {
         requestAnimationFrame(tick);
       }),
   );
-  await page.screenshot({ path: "/tmp/mergegarden-features-1000.png" });
+  await page.screenshot({ path: "/tmp/monetgarden-features-1000.png" });
   await page.close();
 
   // ---------- NDJSON loading progress, fish prompt ----------

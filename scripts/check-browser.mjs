@@ -19,7 +19,7 @@ try {
   await page.goto("http://localhost:5173");
   await page.waitForSelector('canvas[data-mode="landing"]');
   await page.waitForTimeout(1000);
-  await page.screenshot({ path: "/tmp/mergegarden-landing.png" });
+  await page.screenshot({ path: "/tmp/monetgarden-landing.png" });
   await page.getByText("Explore the sample garden").click();
   await page.waitForSelector('canvas[data-mode="exploring"]');
   const read = async () =>
@@ -80,7 +80,7 @@ try {
   await move(["w"], 1800);
   const bridge = await read();
   assert.ok(Number(bridge.y) > 0.5, "arched bridge supports the character");
-  await page.screenshot({ path: "/tmp/mergegarden-play.png" });
+  await page.screenshot({ path: "/tmp/monetgarden-play.png" });
   await page.keyboard.press("m");
   await page.getByRole("dialog").waitFor();
   await page
@@ -88,13 +88,13 @@ try {
     .first()
     .click();
   await page.getByText("CONTRIBUTION", { exact: false }).first().waitFor();
-  await page.screenshot({ path: "/tmp/mergegarden-memory.png" });
+  await page.screenshot({ path: "/tmp/monetgarden-memory.png" });
   await page.getByRole("button", { name: "Replay bloom" }).click();
   await page.getByText("A BLOOM, REMEMBERED · REPLAY").waitFor();
   await page.waitForTimeout(500);
-  await page.screenshot({ path: "/tmp/mergegarden-bud.png" });
+  await page.screenshot({ path: "/tmp/monetgarden-bud.png" });
   await page.waitForTimeout(5000);
-  await page.screenshot({ path: "/tmp/mergegarden-bloom.png" });
+  await page.screenshot({ path: "/tmp/monetgarden-bloom.png" });
   await page.getByRole("button", { name: "Return to garden" }).click();
   await page.keyboard.press("p");
   const download = page.waitForEvent("download");

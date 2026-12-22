@@ -3,7 +3,7 @@
 ## Character model
 
 `public/models/adventurer.glb` is an ORIGINAL rigged character authored for
-MergeGarden by the project's build script `scripts/make-adventurer.mjs`. It is
+Monet Garden by the project's build script `scripts/make-adventurer.mjs`. It is
 not derived from any existing game character. Geometry, vertex colors, skeleton
 (18 bones), and animation clips (Idle, Walk, Run, Jump) are generated from code
 in this repository and covered by the project's license.

@@ -51,7 +51,7 @@ async function fetchViaGraphQL(
           Accept: "application/json",
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
-          "User-Agent": "MergeGarden",
+          "User-Agent": "MonetGarden",
         },
         body: JSON.stringify({
           query: GRAPHQL_QUERY,
@@ -140,7 +140,7 @@ async function fetchViaRest(
         {
           headers: {
             Accept: "application/vnd.github+json",
-            "User-Agent": "MergeGarden",
+            "User-Agent": "MonetGarden",
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
           signal: AbortSignal.timeout(15000),

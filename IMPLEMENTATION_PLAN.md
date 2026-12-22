@@ -1,4 +1,4 @@
-# MergeGarden — Zelda-inspired implementation plan
+# Monet Garden — Zelda-inspired implementation plan
 
 ## Product target
 

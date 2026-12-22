@@ -1,4 +1,4 @@
-// Builds an ORIGINAL rigged adventurer GLB for MergeGarden.
+// Builds an ORIGINAL rigged adventurer GLB for Monet Garden.
 // Geometry, colors, skeleton and animation clips are authored here (MIT / project license).
 // This character is not derived from any existing game character.
 import * as T from "three";

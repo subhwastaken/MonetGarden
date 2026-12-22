@@ -1,6 +1,6 @@
 <div align="center">
 
-# Monet Merge Garden
+# Monet Garden
 
 ### Good things take growing.
 
@@ -27,7 +27,7 @@ The painting that started this garden. <a href="https://artsandculture.google.co
 
 A draft you almost abandoned. A fix that finally merged. A small contribution to someone else’s project.
 
-Monet Merge Garden gives those moments a place. Enter a GitHub username, step through the painting, and walk among flowers grown from public pull requests. Cross the bridge. Find a familiar change. Stay until the fireflies come out.
+Monet Garden gives those moments a place. Enter a GitHub username, step through the painting, and walk among flowers grown from public pull requests. Cross the bridge. Find a familiar change. Stay until the fireflies come out.
 
 You can also explore the sample garden without a token or account.
 
@@ -143,7 +143,7 @@ Or use an installed Chrome:
 CHROME_PATH='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' npm run test:browser
 ```
 
-The browser script checks movement, sprinting, jumping, pause, bridge traversal, the journal, bloom replay, photo downloads, and fixture-based GitHub loading. Screenshots go to `/tmp/mergegarden-*.png`.
+The browser script checks movement, sprinting, jumping, pause, bridge traversal, the journal, bloom replay, photo downloads, and fixture-based GitHub loading. Screenshots go to `/tmp/monetgarden-*.png`.
 
 ## Under the leaves
 
