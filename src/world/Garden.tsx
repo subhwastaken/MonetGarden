@@ -9,6 +9,7 @@ import Flowers from "./Flowers";
 import Fish from "./Fish";
 import Butterflies from "./Butterflies";
 import { playerPosition, worldFrame, butterflyTargets } from "../game/worldState";
+import { captureMouse } from "../game/mouse";
 import { updateAudio, footstep } from "../game/audio";
 import {
   useGame,
@@ -1006,8 +1007,11 @@ function Player() {
         (e.buttons === 1 || e.buttons === 2 || locked) &&
         ["exploring", "photo"].includes(useGame.getState().mode)
       ) {
-        yaw.current -= e.movementX * 0.004;
-        pitch.current = T.MathUtils.clamp(pitch.current + e.movementY * 0.003, -0.05, 1.05);
+        // Calm mouse-look sensitivity and clamp single-frame pointer-lock spikes.
+        const mx = T.MathUtils.clamp(e.movementX, -120, 120);
+        const my = T.MathUtils.clamp(e.movementY, -120, 120);
+        yaw.current -= mx * 0.0018;
+        pitch.current = T.MathUtils.clamp(pitch.current + my * 0.0014, -0.05, 1.05);
       }
     };
     const wheel = (e: WheelEvent) => {
@@ -1020,27 +1024,30 @@ function Player() {
     const pickButterfly = (e: PointerEvent) => {
       const s = useGame.getState();
       const locked = document.pointerLockElement === gl.domElement;
-      // Only pick butterflies when the cursor is visible (photo mode or unlocked view),
-      // so random clicks during hidden-cursor exploration never pop up a reviewer card.
-      if (locked || (s.mode !== "photo" && s.mode !== "exploring") || !butterflyTargets.length) return;
+      if (locked || (s.mode !== "photo" && s.mode !== "exploring")) return;
       const el = e.target as HTMLElement | null;
-      if (el && el.closest && el.closest("button,a,input,select,.modal,.scrim,.photo-controls")) return;
-      ndc.set(
-        (e.clientX / window.innerWidth) * 2 - 1,
-        -(e.clientY / window.innerHeight) * 2 + 1,
-      );
-      raycaster.setFromCamera(ndc, camera);
-      const hits = raycaster.intersectObjects(butterflyTargets.map((t) => t.object), true);
-      if (!hits.length) return;
-      let obj: T.Object3D | null = hits[0].object;
-      while (obj) {
-        const target = butterflyTargets.find((t) => t.object === obj);
-        if (target) {
-          setSelectedReviewer({ login: target.login, pr: target.pr });
-          return;
+      if (el && el.closest && el.closest("button,a,input,select,textarea,label,.modal,.scrim,.photo-controls,[role='dialog']")) return;
+      if (butterflyTargets.length) {
+        ndc.set(
+          (e.clientX / window.innerWidth) * 2 - 1,
+          -(e.clientY / window.innerHeight) * 2 + 1,
+        );
+        raycaster.setFromCamera(ndc, camera);
+        const hits = raycaster.intersectObjects(butterflyTargets.map((t) => t.object), true);
+        if (hits.length) {
+          let obj: T.Object3D | null = hits[0].object;
+          while (obj) {
+            const target = butterflyTargets.find((t) => t.object === obj);
+            if (target) {
+              setSelectedReviewer({ login: target.login, pr: target.pr });
+              return;
+            }
+            obj = obj.parent;
+          }
         }
-        obj = obj.parent;
       }
+      // Clicked empty garden space while unlocked in exploring mode: re-enter mouse-look cleanly.
+      if (s.mode === "exploring") captureMouse(e);
     };
     document.addEventListener("pointerlockchange", lockChange);
     document.addEventListener("pointerdown", pickButterfly);
